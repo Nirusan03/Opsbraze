@@ -20,7 +20,7 @@ const NAV_ITEMS = [
 export function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Dashboard" className="flex flex-col gap-0.5">
+    <nav aria-label="Dashboard" className="flex flex-col gap-1">
       {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
         const isActive =
           href === "/dashboard" ? pathname === href : pathname.startsWith(href);
@@ -31,13 +31,17 @@ export function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "relative flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium max-md:h-11",
               isActive
-                ? "bg-sidebar-accent font-medium text-foreground"
+                ? "bg-sidebar-accent text-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
                 : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
             )}
           >
-            <Icon aria-hidden className="size-4" />
+            <Icon
+              aria-hidden
+              strokeWidth={1.75}
+              className={cn("size-4", isActive && "text-primary-hover")}
+            />
             {label}
           </Link>
         );
@@ -52,12 +56,17 @@ export function MobileNav({ footer }: { footer: React.ReactNode }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Open navigation">
-          <MenuIcon />
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          aria-label="Open navigation"
+          className="text-foreground"
+        >
+          <MenuIcon className="size-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="gap-0 bg-sidebar p-4">
-        <SheetTitle>
+      <SheetContent side="left" className="gap-0 bg-sidebar p-4 data-[side=left]:w-76">
+        <SheetTitle className="ml-2 flex h-8 items-center">
           <Logo />
         </SheetTitle>
         <SheetDescription className="sr-only">Dashboard navigation</SheetDescription>

@@ -1,6 +1,5 @@
 "use client";
 
-import { LoaderCircleIcon } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -60,7 +59,7 @@ export function PipelineForm({
   function errorFor(name: PipelineField) {
     return (
       errors[name] && (
-        <p id={`${id}-${name}-error`} className="text-xs text-rose-300">
+        <p id={`${id}-${name}-error`} className="text-xs text-critical">
           {errors[name]}
         </p>
       )
@@ -68,28 +67,28 @@ export function PipelineForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      <div className="space-y-1.5">
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <div className="space-y-2">
         <Label htmlFor={`${id}-name`}>Name</Label>
         <Input {...field("name")} placeholder="Inbound Sales Lead Triage" />
         {errorFor("name")}
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${id}-description`}>
           Description <span className="font-normal text-muted-foreground">(optional)</span>
         </Label>
         <Input {...field("description")} />
         {errorFor("description")}
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${id}-system_prompt`}>System prompt</Label>
         <Textarea
           {...field("system_prompt")}
-          className="field-sizing-fixed h-40 resize-y font-mono text-xs leading-relaxed md:text-xs"
+          className="field-sizing-fixed h-40 resize-y font-mono text-xs/5 md:text-xs/5"
         />
         {errorFor("system_prompt")}
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${id}-destination_webhook_url`}>
           Destination webhook URL{" "}
           <span className="font-normal text-muted-foreground">(optional)</span>
@@ -103,7 +102,7 @@ export function PipelineForm({
           className="font-mono text-xs md:text-xs"
         />
         {errorFor("destination_webhook_url") || (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-subtle">
             Slack, Discord or any HTTP endpoint. Each result is sent here as JSON.
           </p>
         )}
@@ -114,8 +113,7 @@ export function PipelineForm({
             Cancel
           </Button>
         </DialogClose>
-        <Button type="submit" disabled={isPending}>
-          {isPending && <LoaderCircleIcon className="animate-spin" />}
+        <Button type="submit" loading={isPending}>
           {submitLabel}
         </Button>
       </div>

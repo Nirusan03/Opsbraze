@@ -1,13 +1,16 @@
-import { LoadingRegion, PageHeaderSkeleton } from "@/components/dashboard/skeletons";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  LoadingRegion,
+  PageHeaderSkeleton,
+  PipelineCardSkeleton,
+} from "@/components/dashboard/skeletons";
 
 export default function Loading() {
   return (
     <LoadingRegion>
-      <PageHeaderSkeleton />
+      <PageHeaderSkeleton description />
       <div className="grid gap-4 xl:grid-cols-2">
-        <Skeleton className="h-64 rounded-xl" />
-        <Skeleton className="h-64 rounded-xl" />
+        <PipelineCardSkeleton />
+        <PipelineCardSkeleton />
       </div>
     </LoadingRegion>
   );

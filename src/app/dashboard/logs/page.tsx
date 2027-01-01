@@ -1,3 +1,4 @@
+import { ActivityIcon, SearchXIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -47,7 +48,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
         <>
           <RunsTable runs={runs} />
           <div className="mt-4 flex items-center justify-between gap-4 text-sm text-muted-foreground">
-            <p className="tabular-nums">
+            <p className="text-[13px] tabular-nums">
               {first} to {last} of {total.toLocaleString("en-US")}
             </p>
             <div className="flex gap-2">
@@ -72,12 +73,13 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
           There are fewer runs than this page number needs.
         </EmptyState>
       ) : hasFilters ? (
-        <EmptyState title="No runs match these filters">
+        <EmptyState title="No runs match these filters" icon={SearchXIcon}>
           Try a shorter search, or clear the filters to see every run.
         </EmptyState>
       ) : (
         <EmptyState
           title="No runs yet"
+          icon={ActivityIcon}
           action={
             <Button asChild>
               <Link href="/dashboard/pipelines">Go to pipelines</Link>

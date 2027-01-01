@@ -20,9 +20,12 @@ export function CopyField({
   const [revealed, setRevealed] = useState(!secret);
   return (
     <div className="min-w-0">
-      <p className="mb-1 text-xs text-muted-foreground">{label}</p>
-      <div className="flex h-9 items-center gap-0.5 rounded-lg border bg-background pr-1 pl-3">
-        <code className="min-w-0 flex-1 truncate font-mono text-xs" title={revealed ? value : undefined}>
+      <p className="mb-1.5 text-xs/4 text-muted-foreground">{label}</p>
+      <div className="flex h-10 items-center gap-0.5 rounded-lg border bg-background pr-1 pl-3">
+        <code
+          className="min-w-0 flex-1 truncate font-mono text-xs"
+          title={revealed ? value : undefined}
+        >
           {revealed ? value : maskSecret(value)}
         </code>
         {secret && (

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 
 import { Toaster } from "@/components/ui/sonner";
 import { getAppUrl } from "@/lib/env";
@@ -7,16 +7,8 @@ import { cn } from "@/lib/utils";
 
 import "./globals.css";
 
-const archivo = Archivo({
-  subsets: ["latin"],
-  variable: "--font-archivo",
-  axes: ["wdth"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
-});
+const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 const title = "Opsbraze: AI lead and support triage for inbound webhooks";
 const description =
@@ -38,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={cn("dark", archivo.variable, jetbrainsMono.variable)}
+      className={cn("dark", geistSans.variable, geistMono.variable)}
       data-scroll-behavior="smooth"
     >
       <body className="min-h-dvh antialiased">

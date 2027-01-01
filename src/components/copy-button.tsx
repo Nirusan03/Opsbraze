@@ -27,7 +27,9 @@ export function CopyButton({ value, label, children, ...props }: CopyButtonProps
       setCopied(true);
       toast.success(`${label} copied`);
     } catch {
-      toast.error("Your browser blocked clipboard access. Select the text and copy it.");
+      toast.error("Could not copy", {
+        description: "Your browser blocked clipboard access. Select the text and copy it.",
+      });
     }
   }
 
@@ -40,7 +42,7 @@ export function CopyButton({ value, label, children, ...props }: CopyButtonProps
       {...props}
       onClick={copy}
     >
-      {copied ? <CheckIcon className="text-emerald-400" /> : <CopyIcon />}
+      {copied ? <CheckIcon className="text-low" /> : <CopyIcon />}
       {children}
     </Button>
   );

@@ -1,3 +1,4 @@
+import { WorkflowIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -10,6 +11,7 @@ export default function NotFound() {
   return (
     <EmptyState
       title="This pipeline does not exist"
+      icon={WorkflowIcon}
       action={
         <Button asChild>
           <Link href="/dashboard/pipelines">Go to pipelines</Link>

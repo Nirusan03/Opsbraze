@@ -1,4 +1,4 @@
-import { ArrowLeftIcon } from "lucide-react";
+import { ActivityIcon, ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -31,7 +31,7 @@ export default async function PipelinePage({ params }: { params: Promise<{ id: s
     <>
       <Link
         href="/dashboard/pipelines"
-        className="mb-4 inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground"
+        className="relative mb-4 inline-flex touch-target items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeftIcon aria-hidden className="size-4" />
         Pipelines
@@ -42,30 +42,39 @@ export default async function PipelinePage({ params }: { params: Promise<{ id: s
         <DeletePipelineDialog pipeline={pipeline} redirectTo="/dashboard/pipelines" />
       </PageHeader>
 
-      <div className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-4 sm:p-5 lg:grid-cols-2 lg:gap-6">
-        <div className="min-w-0 space-y-3">
+      <div className="grid grid-cols-1 gap-6 rounded-xl border bg-card p-4 shadow-surface sm:p-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-4">
           <CopyField label="Webhook URL" value={ingestUrl} />
           <CopyField label="x-opsbraze-key" value={pipeline.api_key} secret />
         </div>
         <CurlSnippet url={ingestUrl} apiKey={pipeline.api_key} />
       </div>
 
-      <h2 className="mt-8 text-base font-medium">Live simulator</h2>
-      <p className="mt-1 mb-3 text-sm text-muted-foreground">
+      <h2 className="mt-10 font-semibold tracking-[-0.01em]">Live simulator</h2>
+      <p className="mt-1 mb-4 text-sm/[22px] text-muted-foreground">
         {pipeline.is_active
           ? `Sends a real request to this pipeline, logs the run${pipeline.destination_webhook_url ? " and calls your destination webhook" : ""}.`
           : "This pipeline is paused, so it rejects requests. Resume it to run the simulator."}
       </p>
-      <Simulator pipelineId={pipeline.id} apiKey={pipeline.api_key} />
+      <Simulator
+        pipelineId={pipeline.id}
+        apiKey={pipeline.api_key}
+        destination={getHost(pipeline.destination_webhook_url)}
+      />
 
-      <h2 className="mt-8 mb-3 text-base font-medium">Recent runs</h2>
+      <h2 className="mt-10 mb-4 font-semibold tracking-[-0.01em]">Recent runs</h2>
       {runs.length > 0 ? (
         <RunsTable runs={runs} showPipeline={false} />
       ) : (
-        <EmptyState title="No runs yet">
+        <EmptyState title="No runs yet" icon={ActivityIcon}>
           Press Run Live Triage above, or send a request with the cURL command.
         </EmptyState>
       )}
     </>
   );
+}
+
+/** Only the host is shown: the rest of a Slack or Discord URL is a secret. */
+function getHost(url: string | null): string | null {
+  return url && URL.canParse(url) ? new URL(url).host : null;
 }

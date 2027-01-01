@@ -1,7 +1,7 @@
 import { CopyButton } from "@/components/copy-button";
 import { maskSecret } from "@/lib/mask-secret";
 
-const SAMPLE_BODY = `{"name":"Dana Whitfield","email":"dana@example.com","message":"Need pricing for 80 seats"}`;
+const SAMPLE_BODY = `{"email":"dana@example.com","message":"Pricing for 80 seats?"}`;
 
 function buildCurl(url: string, apiKey: string): string {
   return [
@@ -16,17 +16,34 @@ function buildCurl(url: string, apiKey: string): string {
 export function CurlSnippet({ url, apiKey }: { url: string; apiKey: string }) {
   return (
     <div className="min-w-0">
-      <div className="mb-1 flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">Test it from a terminal</p>
+      {/* Same height as a field label; the taller button hangs over it. */}
+      <div className="mb-1.5 flex h-4 items-center justify-between">
+        <p className="text-xs/4 text-muted-foreground">Test it from a terminal</p>
         <CopyButton value={buildCurl(url, apiKey)} label="cURL command">
           Copy cURL
         </CopyButton>
       </div>
       <pre
         tabIndex={0}
-        className="overflow-x-auto rounded-lg border bg-background p-3 font-mono text-xs leading-relaxed text-zinc-300 outline-none focus-visible:border-ring"
+        aria-label="cURL command"
+        className="focus-ring-inset rounded-lg border bg-background px-4 py-3 font-mono text-xs/5 wrap-anywhere whitespace-pre-wrap text-syntax-string"
       >
-        {buildCurl(url, maskSecret(apiKey))}
+        {buildCurl(url, maskSecret(apiKey))
+          .split(/( -[XHd](?= )|\bPOST\b)/)
+          .map((part, index) => (
+            <span
+              key={index}
+              className={
+                part === "POST"
+                  ? "text-syntax-number"
+                  : index % 2 === 1
+                    ? "text-syntax-key"
+                    : undefined
+              }
+            >
+              {part}
+            </span>
+          ))}
       </pre>
     </div>
   );

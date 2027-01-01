@@ -1,14 +1,16 @@
 "use client";
 
-import { BracesIcon, LoaderCircleIcon, PlayIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { LoaderCircleIcon, PlayIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
 
-import { WebhookBadge } from "@/components/triage/badges";
+import { MetricBadge } from "@/components/triage/badges";
+import { DispatchTrail, type DispatchState } from "@/components/triage/dispatch-trail";
+import { JsonEditor } from "@/components/triage/json-editor";
 import { JsonView } from "@/components/triage/json-view";
 import { TriageResultView } from "@/components/triage/triage-result-view";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { SamplePayload } from "@/lib/ai/presets";
 import { cn } from "@/lib/utils";
 import type { TriageResult } from "@/types/triage";
@@ -42,27 +44,48 @@ const PLACEHOLDER_FIELDS = [
  */
 export function TriageWorkbench({
   samples,
+  defaultSampleId = samples[0].id,
+  sampleResults,
+  endpoint,
+  destination,
   runLabel,
   onRun,
+  className,
 }: {
   samples: readonly SamplePayload[];
+  defaultSampleId?: string;
+  /** Results shown, and labelled as samples, until the visitor runs one. */
+  sampleResults?: Readonly<Record<string, TriageResult>>;
+  /** Path shown in the title bar. */
+  endpoint: string;
+  /** Host that receives the result. Leave out to hide the delivery trail. */
+  destination?: string | null;
   runLabel: string;
   /** Throws an Error with a user-facing message when the run fails. */
   onRun: (payload: object, sampleId: string) => Promise<WorkbenchRun>;
+  className?: string;
 }) {
   const id = useId();
-  const [sampleId, setSampleId] = useState(samples[0].id);
-  const [text, setText] = useState(() => format(samples[0].payload));
+  const resultRef = useRef<HTMLDivElement>(null);
+  const [sampleId, setSampleId] = useState(defaultSampleId);
+  const [text, setText] = useState(() =>
+    format((samples.find((sample) => sample.id === defaultSampleId) ?? samples[0]).payload),
+  );
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [state, setState] = useState<State>({ phase: "idle" });
-  const [showRaw, setShowRaw] = useState(false);
+  // Lives here, so the chosen view survives the next run.
+  const [view, setView] = useState("structured");
 
   const isRunning = state.phase === "running";
+  const sampleResult = state.phase === "idle" ? sampleResults?.[sampleId] : undefined;
+  const shown = state.phase === "done" ? state.run.result : sampleResult;
 
   function selectSample(sample: SamplePayload) {
     setSampleId(sample.id);
     setText(format(sample.payload));
     setJsonError(null);
+    // The old result belongs to another payload.
+    setState({ phase: "idle" });
   }
 
   async function run() {
@@ -74,6 +97,12 @@ export function TriageWorkbench({
     }
     setJsonError(null);
     setState({ phase: "running" });
+    // The result starts at the top of its pane. Bring that into view when it is
+    // below the fold (stacked on a phone) or scrolled past (side by side).
+    const top = resultRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 64 || top > window.innerHeight * 0.6) {
+      resultRef.current?.scrollIntoView({ block: "start" });
+    }
     try {
       setState({ phase: "done", run: await onRun(parsed.payload, sampleId) });
     } catch (error) {
@@ -85,116 +114,194 @@ export function TriageWorkbench({
   }
 
   return (
-    <div className="flex flex-col overflow-clip rounded-xl border bg-card lg:flex-row">
-      {/* Sticky, so the payload and Run button stay in view beside a long result. */}
-      <div className="flex min-w-0 flex-col p-4 sm:p-5 lg:sticky lg:top-14 lg:flex-1 lg:self-start">
-        <div role="group" aria-label="Sample payloads" className="flex flex-wrap gap-1.5">
-          {samples.map((sample) => (
-            <Button
-              key={sample.id}
-              type="button"
-              size="sm"
-              variant={sample.id === sampleId ? "secondary" : "ghost"}
-              aria-pressed={sample.id === sampleId}
-              disabled={isRunning}
-              onClick={() => selectSample(sample)}
-              className={cn(
-                "border",
-                sample.id === sampleId ? "border-zinc-600" : "border-border text-muted-foreground",
-              )}
-            >
-              {sample.label}
-            </Button>
-          ))}
-        </div>
-
-        <label htmlFor={`${id}-payload`} className="mt-4 mb-1.5 text-sm font-medium text-zinc-300">
-          Inbound payload
-        </label>
-        <Textarea
-          id={`${id}-payload`}
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-            setJsonError(null);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault();
-              void run();
-            }
-          }}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          aria-invalid={jsonError ? true : undefined}
-          aria-describedby={jsonError ? `${id}-error` : undefined}
-          className="field-sizing-fixed h-72 resize-none lg:h-96 bg-background font-mono text-xs leading-relaxed md:text-xs dark:bg-background"
-        />
-        {jsonError && (
-          <p id={`${id}-error`} role="alert" className="mt-2 text-sm text-rose-300">
-            {jsonError}
-          </p>
-        )}
-        <Button type="button" size="lg" className="mt-4" onClick={run} disabled={isRunning}>
-          {isRunning ? <LoaderCircleIcon className="animate-spin" /> : <PlayIcon />}
-          {isRunning ? "Running triage" : runLabel}
-        </Button>
+    <div className={cn("overflow-clip bg-card shadow-surface", className)}>
+      <div className="flex h-11 items-center gap-4 border-b bg-muted px-4 font-mono text-xs">
+        <span aria-hidden className="flex gap-2">
+          <span className="size-2.5 rounded-full bg-input" />
+          <span className="size-2.5 rounded-full bg-input" />
+          <span className="size-2.5 rounded-full bg-input" />
+        </span>
+        <p className="min-w-0 flex-1 truncate text-muted-foreground">
+          <span className="text-syntax-number">POST</span> {endpoint}
+        </p>
+        <RunStatus state={state} isSample={Boolean(sampleResult)} />
       </div>
 
-      <div
-        aria-hidden
-        className="seam"
-        data-state={state.phase}
-        data-urgency={state.phase === "done" ? state.run.result.urgency : undefined}
-      />
-
-      <div className="min-w-0 p-4 sm:p-5 lg:min-h-[34rem] lg:flex-1" aria-live="polite" aria-busy={isRunning}>
-        {state.phase === "idle" && <IdlePanel />}
-        {isRunning && <RunningPanel />}
-        {state.phase === "error" && (
-          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-4">
-            <p className="text-sm font-medium text-rose-200">Triage did not finish</p>
-            <p className="mt-1 text-sm text-rose-200/80">{state.message}</p>
+      {/* Fixed height side by side, so Run never moves and a long result scrolls in place. */}
+      <div className="flex flex-col lg:h-[44rem] lg:flex-row">
+        <div className="flex min-w-0 flex-col lg:flex-1">
+          <div
+            role="group"
+            aria-label="Sample payloads"
+            className="flex min-h-13 flex-wrap items-center gap-2 border-b px-4 py-2"
+          >
+            {samples.map((sample) => (
+              <Button
+                key={sample.id}
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-pressed={sample.id === sampleId}
+                disabled={isRunning}
+                onClick={() => selectSample(sample)}
+                className={cn(
+                  "px-2.5 text-xs",
+                  sample.id === sampleId
+                    ? "border-primary/40 bg-primary/12 text-foreground hover:bg-primary/20"
+                    : "border-border",
+                )}
+              >
+                {sample.label}
+              </Button>
+            ))}
           </div>
-        )}
-        {state.phase === "done" && (
-          <>
-            <div className="float-right -mt-1 ml-3">
+
+          <JsonEditor
+            aria-label="Inbound payload, JSON"
+            value={text}
+            readOnly={isRunning}
+            onValueChange={(value) => {
+              setText(value);
+              setJsonError(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                void run();
+              }
+            }}
+            aria-invalid={jsonError ? true : undefined}
+            aria-describedby={jsonError ? `${id}-error` : undefined}
+            className="h-80 lg:h-auto lg:min-h-0 lg:flex-1"
+          />
+
+          <div className="border-t p-4">
+            {jsonError && (
+              <p id={`${id}-error`} role="alert" className="mb-3 text-[13px]/5 text-critical">
+                {jsonError}
+              </p>
+            )}
+            <div className="flex items-center gap-4">
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
-                aria-pressed={showRaw}
-                onClick={() => setShowRaw((current) => !current)}
+                size="lg"
+                className="flex-1 max-sm:h-12"
+                onClick={run}
+                loading={isRunning}
               >
-                <BracesIcon />
-                {showRaw ? "Fields" : "Raw JSON"}
+                <PlayIcon />
+                {isRunning ? "Running triage" : runLabel}
               </Button>
+              <p className="hidden shrink-0 text-xs text-subtle lg:block">Cmd or Ctrl + Enter</p>
             </div>
-            {showRaw ? (
-              <div className="pt-9">
-                <JsonView value={state.run.raw} className="max-h-[36rem]" />
+          </div>
+        </div>
+
+        <div
+          aria-hidden
+          className="seam"
+          data-state={sampleResult ? "sample" : state.phase}
+          data-urgency={shown?.urgency}
+        />
+
+        <div
+          ref={resultRef}
+          className="flex min-w-0 scroll-mt-16 flex-col lg:flex-1 lg:scroll-mt-27"
+          aria-live="polite"
+          aria-busy={isRunning}
+        >
+          {shown ? (
+            <Tabs value={view} onValueChange={setView} className="min-h-0 flex-1 gap-0">
+              <div className="flex min-h-13 items-center justify-between gap-3 border-b px-4 py-1.5">
+                <TabsList>
+                  <TabsTrigger value="structured">Structured View</TabsTrigger>
+                  <TabsTrigger value="raw">Raw JSON</TabsTrigger>
+                </TabsList>
+                {sampleResult && <MetricBadge>Sample output</MetricBadge>}
               </div>
-            ) : (
-              <TriageResultView
-                result={state.run.result}
-                latencyMs={state.run.latencyMs}
-                badges={
-                  state.run.webhook && (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                      Webhook <WebhookBadge status={state.run.webhook.status} />
-                    </span>
-                  )
-                }
-              />
-            )}
-            {state.run.webhook?.error && (
-              <p className="mt-4 text-sm text-rose-300">{state.run.webhook.error}</p>
-            )}
-          </>
-        )}
+              <TabsContent value="structured" className="min-h-0 overflow-y-auto p-4 sm:p-6">
+                <TriageResultView
+                  // Remount per run, so a new result settles in again.
+                  key={state.phase}
+                  result={shown}
+                  latencyMs={state.phase === "done" ? state.run.latencyMs : null}
+                />
+                {state.phase === "done" && state.run.webhook?.error && (
+                  <ErrorNote title="Webhook not delivered">{state.run.webhook.error}</ErrorNote>
+                )}
+              </TabsContent>
+              <TabsContent value="raw" className="min-h-0 overflow-y-auto">
+                <JsonView
+                  value={state.phase === "done" ? state.run.raw : { result: shown }}
+                  className="min-h-full rounded-none border-0"
+                />
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <>
+              <div className="flex min-h-13 items-center border-b px-4 text-[13px] font-medium text-muted-foreground lg:px-6">
+                Result
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+                {isRunning ? (
+                  <RunningPanel />
+                ) : state.phase === "error" ? (
+                  <ErrorNote title="Triage did not finish">{state.message}</ErrorNote>
+                ) : (
+                  <IdlePanel />
+                )}
+              </div>
+            </>
+          )}
+        </div>
       </div>
+
+      {destination !== undefined && (
+        <DispatchTrail state={toDispatchState(state)} destination={destination} />
+      )}
+    </div>
+  );
+}
+
+function RunStatus({ state, isSample }: { state: State; isSample: boolean }) {
+  if (state.phase === "running") {
+    return (
+      <span className="flex items-center gap-2 text-muted-foreground">
+        <LoaderCircleIcon aria-hidden className="size-3.5 animate-spin text-primary-hover" />
+        Running
+      </span>
+    );
+  }
+  if (state.phase === "done") {
+    return (
+      <span className="flex items-center gap-3 tabular-nums">
+        <span className="text-low">200 OK</span>
+        <span className="hidden text-muted-foreground sm:inline">
+          {state.run.latencyMs.toLocaleString("en-US")} ms
+        </span>
+      </span>
+    );
+  }
+  if (state.phase === "error") return <span className="text-critical">Failed</span>;
+  return <span className="text-subtle">{isSample ? "Ready" : "Waiting for a run"}</span>;
+}
+
+function toDispatchState(state: State): DispatchState {
+  if (state.phase === "done") {
+    return {
+      phase: "done",
+      latencyMs: state.run.latencyMs,
+      webhookStatus: state.run.webhook?.status ?? null,
+    };
+  }
+  return { phase: state.phase === "error" ? "failed" : state.phase };
+}
+
+function ErrorNote({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mt-6 rounded-lg border border-critical-line bg-critical-tint p-4 first:mt-0">
+      <p className="text-sm font-medium text-critical">{title}</p>
+      <p className="mt-1 text-sm/[22px]">{children}</p>
     </div>
   );
 }
@@ -202,14 +309,14 @@ export function TriageWorkbench({
 function IdlePanel() {
   return (
     <div>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm/[22px] text-muted-foreground">
         Run the payload to fill these fields. Edit the JSON first if you like.
       </p>
-      <dl className="mt-4 divide-y border-y">
+      <dl className="mt-5 divide-y border-y">
         {PLACEHOLDER_FIELDS.map((field) => (
-          <div key={field} className="flex items-center justify-between gap-6 py-3.5">
-            <dt className="text-sm text-zinc-400">{field}</dt>
-            <dd aria-label="Empty" className="h-px w-1/3 border-t border-dashed border-zinc-700" />
+          <div key={field} className="flex items-center justify-between gap-6 py-4">
+            <dt className="text-sm text-muted-foreground">{field}</dt>
+            <dd aria-label="Empty" className="w-1/3 border-t border-dashed border-input" />
           </div>
         ))}
       </dl>
@@ -219,20 +326,26 @@ function IdlePanel() {
 
 function RunningPanel() {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <p className="sr-only">Running triage</p>
       <div>
-        <Skeleton className="h-7 w-2/3" />
-        <div className="mt-3 flex gap-1.5">
-          <Skeleton className="h-5 w-16" />
-          <Skeleton className="h-5 w-20" />
-          <Skeleton className="h-5 w-16" />
+        <Skeleton className="h-7 w-1/2" />
+        <div className="mt-3 flex gap-2">
+          <Skeleton className="h-6 w-20" />
+          <Skeleton className="h-6 w-24" />
+          <Skeleton className="h-6 w-16" />
         </div>
         <Skeleton className="mt-4 h-4 w-full" />
         <Skeleton className="mt-2 h-4 w-4/5" />
       </div>
-      <Skeleton className="h-40 w-full" />
-      <Skeleton className="h-28 w-full" />
+      <div className="flex flex-wrap gap-2">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-8 w-44" />
+        <Skeleton className="h-8 w-36" />
+      </div>
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-44 w-full" />
     </div>
   );
 }

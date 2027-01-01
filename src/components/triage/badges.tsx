@@ -1,4 +1,4 @@
-import { FrownIcon, MehIcon, SmileIcon } from "lucide-react";
+import { CheckIcon, FrownIcon, MehIcon, SmileIcon, XIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -6,11 +6,11 @@ import type { RunStatus } from "@/types/database";
 import type { Sentiment, Urgency } from "@/types/triage";
 
 const TONES = {
-  emerald: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  amber: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  orange: "border-orange-500/40 bg-orange-500/10 text-orange-300",
-  rose: "border-rose-500/40 bg-rose-500/10 text-rose-300",
-  zinc: "border-zinc-700 bg-zinc-800/50 text-zinc-300",
+  low: "border-low-line bg-low-tint text-low",
+  medium: "border-medium-line bg-medium-tint text-medium",
+  high: "border-high-line bg-high-tint text-high",
+  critical: "border-critical-line bg-critical-tint text-critical",
+  neutral: "border-input bg-muted text-muted-foreground",
 } as const;
 
 export type Tone = keyof typeof TONES;
@@ -23,23 +23,31 @@ export function ToneBadge({
   return (
     <Badge
       variant="outline"
-      className={cn("rounded-md", TONES[tone], className)}
+      className={cn("flex h-6 gap-1.5 rounded-md px-2", TONES[tone], className)}
       {...props}
     />
   );
 }
 
-const URGENCY_TONES: Record<Urgency, Tone> = {
-  low: "emerald",
-  medium: "amber",
-  high: "orange",
-  critical: "rose",
-};
+/** Latency, confidence, HTTP codes: monospace, so figures line up. */
+export function MetricBadge({
+  tone = "neutral",
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof ToneBadge>, "tone"> & { tone?: Tone }) {
+  return (
+    <ToneBadge
+      tone={tone}
+      className={cn("font-mono text-[11px] tabular-nums", className)}
+      {...props}
+    />
+  );
+}
 
 export function UrgencyBadge({ urgency }: { urgency: Urgency | null }) {
-  if (!urgency) return <span className="text-zinc-500">None</span>;
+  if (!urgency) return <span className="text-xs text-subtle">None</span>;
   return (
-    <ToneBadge tone={URGENCY_TONES[urgency]} className="capitalize">
+    <ToneBadge tone={urgency} className="capitalize">
       <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {urgency}
     </ToneBadge>
@@ -47,13 +55,13 @@ export function UrgencyBadge({ urgency }: { urgency: Urgency | null }) {
 }
 
 const SENTIMENT_STYLES = {
-  positive: { icon: SmileIcon, tone: "emerald" },
-  neutral: { icon: MehIcon, tone: "zinc" },
-  negative: { icon: FrownIcon, tone: "rose" },
+  positive: { icon: SmileIcon, tone: "low" },
+  neutral: { icon: MehIcon, tone: "neutral" },
+  negative: { icon: FrownIcon, tone: "critical" },
 } as const;
 
 export function SentimentBadge({ sentiment }: { sentiment: Sentiment | null }) {
-  if (!sentiment) return <span className="text-zinc-500">None</span>;
+  if (!sentiment) return <span className="text-xs text-subtle">None</span>;
   const { icon: Icon, tone } = SENTIMENT_STYLES[sentiment];
   return (
     <ToneBadge tone={tone} className="capitalize">
@@ -63,21 +71,31 @@ export function SentimentBadge({ sentiment }: { sentiment: Sentiment | null }) {
   );
 }
 
+/** Success stays quiet, so a failed run is the only status that draws the eye. */
 export function StatusBadge({ status }: { status: RunStatus }) {
+  if (status === "success") {
+    return (
+      <ToneBadge tone="neutral" className="border-border">
+        <CheckIcon aria-hidden className="text-low" />
+        Success
+      </ToneBadge>
+    );
+  }
   return (
-    <ToneBadge tone={status === "success" ? "emerald" : "rose"} className="capitalize">
-      {status}
+    <ToneBadge tone="critical">
+      <XIcon aria-hidden />
+      Failed
     </ToneBadge>
   );
 }
 
 /** See the comment on pipeline_runs.webhook_status for what null and 0 mean. */
 export function WebhookBadge({ status }: { status: number | null }) {
-  if (status === null) return <ToneBadge tone="zinc">No destination</ToneBadge>;
-  if (status === 0) return <ToneBadge tone="rose">No response</ToneBadge>;
+  if (status === null) return <MetricBadge>No destination</MetricBadge>;
+  if (status === 0) return <MetricBadge tone="critical">No response</MetricBadge>;
   return (
-    <ToneBadge tone={status >= 200 && status < 300 ? "emerald" : "rose"}>
+    <MetricBadge tone={status >= 200 && status < 300 ? "low" : "critical"}>
       HTTP {status}
-    </ToneBadge>
+    </MetricBadge>
   );
 }

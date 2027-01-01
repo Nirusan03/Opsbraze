@@ -38,9 +38,9 @@ export function CreatePipelineDialog() {
           Create Pipeline
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-2xl">
+      <DialogContent className="max-h-[92dvh] gap-6 overflow-y-auto p-5 sm:max-w-2xl sm:p-6">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">Create pipeline</DialogTitle>
+          <DialogTitle>Create pipeline</DialogTitle>
           <DialogDescription>
             Start from a preset. You can change everything below before saving.
           </DialogDescription>
@@ -56,12 +56,12 @@ export function CreatePipelineDialog() {
                 aria-pressed={isSelected}
                 onClick={() => setPreset(option)}
                 className={cn(
-                  "flex flex-col rounded-lg border p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isSelected ? "border-zinc-400 bg-accent" : "hover:border-zinc-600",
+                  "flex cursor-pointer flex-col rounded-lg border bg-background p-4 text-left",
+                  isSelected ? "border-primary bg-primary/8" : "hover:border-input hover:bg-muted",
                 )}
               >
                 <span className="block text-sm font-medium">{option.label}</span>
-                <span className="mt-1 block text-xs text-muted-foreground">{option.hint}</span>
+                <span className="mt-1 block text-xs/[18px] text-muted-foreground">{option.hint}</span>
               </button>
             );
           })}

@@ -46,17 +46,17 @@ export function LogFilters({ values }: { values: LogFilterValues }) {
 
   return (
     <div role="search" className="mb-4 flex flex-wrap items-center gap-2">
-      <div className="relative w-full sm:w-72">
+      <div className="relative w-full sm:w-80">
         <SearchIcon
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
         />
         <Input
           type="search"
           value={search}
           aria-label="Search runs"
           placeholder="Search intent, sender or pipeline"
-          className="pl-8 [&::-webkit-search-cancel-button]:hidden"
+          className="pl-9 [&::-webkit-search-cancel-button]:hidden"
           onChange={(event) => {
             const q = event.target.value;
             setSearch(q);
@@ -72,7 +72,7 @@ export function LogFilters({ values }: { values: LogFilterValues }) {
         value={values.urgency || ANY}
         onValueChange={(value) => apply({ urgency: value === ANY ? "" : value })}
       >
-        <SelectTrigger aria-label="Filter by urgency" className="w-36">
+        <SelectTrigger aria-label="Filter by urgency" className="w-36 max-sm:flex-1">
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper">
@@ -88,7 +88,7 @@ export function LogFilters({ values }: { values: LogFilterValues }) {
         value={values.status || ANY}
         onValueChange={(value) => apply({ status: value === ANY ? "" : value })}
       >
-        <SelectTrigger aria-label="Filter by status" className="w-32">
+        <SelectTrigger aria-label="Filter by status" className="w-32 max-sm:flex-1">
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper">
@@ -100,6 +100,7 @@ export function LogFilters({ values }: { values: LogFilterValues }) {
       {hasFilters && (
         <Button
           variant="ghost"
+          className="h-10"
           onClick={() => {
             setSearch("");
             apply({ q: "", urgency: "", status: "" });

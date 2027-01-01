@@ -1,7 +1,7 @@
 "use client";
 
 import { isAuthError, type AuthError } from "@supabase/supabase-js";
-import { LoaderCircleIcon, MailCheckIcon } from "lucide-react";
+import { MailCheckIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -88,8 +88,8 @@ export function AuthForm({
   if (confirmationEmail) {
     return (
       <div role="status">
-        <MailCheckIcon aria-hidden className="size-6 text-emerald-400" />
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight">Check your email</h1>
+        <MailCheckIcon aria-hidden className="size-6 text-low" />
+        <h1 className="mt-4 text-2xl/8 font-semibold tracking-[-0.025em]">Check your email</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           We sent a confirmation link to{" "}
           <span className="text-foreground">{confirmationEmail}</span>. Open it in this
@@ -101,17 +101,17 @@ export function AuthForm({
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
+      <h1 className="text-2xl/8 font-semibold tracking-[-0.025em]">{copy.title}</h1>
 
       {!isConfigured && (
-        <p className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm leading-relaxed text-amber-200">
+        <p className="mt-4 rounded-lg border border-medium-line bg-medium-tint p-4 text-sm/[22px]">
           Supabase is not connected yet. Add your project URL and keys to{" "}
           <code className="font-mono text-xs">.env.local</code>, then restart the server.
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        <div className="space-y-1.5">
+      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+        <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input
             id="email"
@@ -119,10 +119,9 @@ export function AuthForm({
             type="email"
             autoComplete="email"
             required
-            className="h-9"
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="password">Password</Label>
           <Input
             id="password"
@@ -132,17 +131,16 @@ export function AuthForm({
             minLength={mode === "signup" ? MIN_PASSWORD_LENGTH : undefined}
             aria-describedby={mode === "signup" ? "password-hint" : undefined}
             required
-            className="h-9"
           />
           {mode === "signup" && (
-            <p id="password-hint" className="text-xs text-muted-foreground">
+            <p id="password-hint" className="text-xs text-subtle">
               At least {MIN_PASSWORD_LENGTH} characters.
             </p>
           )}
         </div>
 
         {error && (
-          <p role="alert" className="text-sm text-rose-300">
+          <p role="alert" className="text-sm/[22px] text-critical">
             {error}
           </p>
         )}
@@ -150,19 +148,19 @@ export function AuthForm({
         <Button
           type="submit"
           size="lg"
-          className="w-full"
-          disabled={isPending || !isConfigured}
+          className="w-full max-sm:h-12"
+          loading={isPending}
+          disabled={!isConfigured}
         >
-          {isPending && <LoaderCircleIcon className="animate-spin" />}
           {isPending ? copy.pending : copy.submit}
         </Button>
       </form>
 
-      <p className="mt-6 text-sm text-muted-foreground">
+      <p className="mt-8 text-sm text-muted-foreground">
         {copy.switchText}{" "}
         <Link
           href={copy.switchHref}
-          className="rounded-sm text-foreground underline underline-offset-4"
+          className="relative touch-target rounded-sm text-primary-hover underline underline-offset-4 hover:text-foreground"
         >
           {copy.switchLabel}
         </Link>

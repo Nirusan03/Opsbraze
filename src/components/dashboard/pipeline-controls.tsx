@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircleIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -31,7 +31,7 @@ export function PipelineActiveSwitch({ pipeline }: { pipeline: Pipeline }) {
   const [, startTransition] = useTransition();
 
   return (
-    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+    <label className="flex shrink-0 items-center gap-2.5 text-[13px] text-muted-foreground">
       {isActive ? "Active" : "Paused"}
       <Switch
         checked={isActive}
@@ -49,19 +49,25 @@ export function PipelineActiveSwitch({ pipeline }: { pipeline: Pipeline }) {
   );
 }
 
-export function EditPipelineDialog({ pipeline }: { pipeline: Pipeline }) {
+export function EditPipelineDialog({
+  pipeline,
+  variant = "outline",
+}: {
+  pipeline: Pipeline;
+  variant?: "outline" | "ghost";
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant={variant} size="sm">
           <PencilIcon />
           Edit
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-2xl">
+      <DialogContent className="max-h-[92dvh] gap-6 overflow-y-auto p-5 sm:max-w-2xl sm:p-6">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">Edit pipeline</DialogTitle>
+          <DialogTitle>Edit pipeline</DialogTitle>
           <DialogDescription>
             Changes apply to the next payload. The webhook URL and API key stay the same.
           </DialogDescription>
@@ -115,13 +121,18 @@ export function DeletePipelineDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`Delete ${pipeline.name}`}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Delete ${pipeline.name}`}
+          className="hover:bg-critical-tint hover:text-critical"
+        >
           <Trash2Icon />
         </Button>
       </DialogTrigger>
-      <DialogContent className="p-5 sm:max-w-md">
+      <DialogContent className="p-5 sm:max-w-md sm:p-6">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">Delete this pipeline?</DialogTitle>
+          <DialogTitle>Delete this pipeline?</DialogTitle>
           <DialogDescription>
             {pipeline.name} and all of its run logs will be removed. Its webhook URL stops working
             immediately. This cannot be undone.
@@ -131,8 +142,7 @@ export function DeletePipelineDialog({
           <DialogClose asChild>
             <Button variant="outline">Cancel</Button>
           </DialogClose>
-          <Button variant="destructive" onClick={confirmDelete} disabled={isPending}>
-            {isPending && <LoaderCircleIcon className="animate-spin" />}
+          <Button variant="destructive" onClick={confirmDelete} loading={isPending}>
             Delete pipeline
           </Button>
         </div>

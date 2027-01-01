@@ -1,6 +1,8 @@
+import { ActivityIcon } from "lucide-react";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/dashboard/empty-state";
+import { KpiCards, type Kpi } from "@/components/dashboard/kpi-cards";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { RunsTable } from "@/components/dashboard/runs-table";
 import { Button } from "@/components/ui/button";
@@ -14,7 +16,7 @@ export default async function OverviewPage() {
     getRuns({ perPage: 10 }),
   ]);
 
-  const kpis = [
+  const kpis: Kpi[] = [
     {
       label: "Total Runs",
       value: number.format(stats.total_runs),
@@ -50,18 +52,10 @@ export default async function OverviewPage() {
     <>
       <PageHeader title="Overview" />
 
-      <dl className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map((kpi) => (
-          <div key={kpi.label} className="flex flex-col bg-card p-4">
-            <dt className="text-sm text-muted-foreground">{kpi.label}</dt>
-            <dd className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{kpi.value}</dd>
-            <dd className="mt-1 text-xs text-zinc-500">{kpi.detail}</dd>
-          </div>
-        ))}
-      </dl>
+      <KpiCards kpis={kpis} />
 
-      <div className="mt-8 mb-3 flex items-center justify-between">
-        <h2 className="text-base font-medium">Recent runs</h2>
+      <div className="mt-10 mb-4 flex items-center justify-between">
+        <h2 className="font-semibold tracking-[-0.01em]">Recent runs</h2>
         {runs.length > 0 && (
           <Button asChild variant="outline" size="sm">
             <Link href="/dashboard/logs">View all runs</Link>
@@ -73,6 +67,7 @@ export default async function OverviewPage() {
       ) : (
         <EmptyState
           title="No runs yet"
+          icon={ActivityIcon}
           action={
             <Button asChild>
               <Link href="/dashboard/pipelines">Go to pipelines</Link>
